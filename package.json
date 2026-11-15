@@ -1,0 +1,9 @@
+{
+ "name":"pixelforge-ai",
+ "private":true,
+ "version":"4.0.0",
+ "type":"module",
+ "scripts":{"deploy":"wrangler deploy","db:local":"wrangler d1 execute pixelforge-credits --local --file=./db/schema.sql"},
+ "dependencies":{"jose":"^6.1.0"},
+ "devDependencies":{"wrangler":"^4.0.0"}
+}

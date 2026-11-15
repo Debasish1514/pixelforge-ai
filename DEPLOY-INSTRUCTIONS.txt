@@ -1,0 +1,11 @@
+PIXELFORGE AI V2 — HOW TO UPDATE YOUR LIVE WEBSITE
+
+1. Download PixelForge-AI-V2.zip on your phone.
+2. Extract it in Downloads. Open the extracted folder and check that index.html is inside it.
+3. In Cloudflare Dashboard, open Workers & Pages > pixelforge-ai > Deployments.
+4. Find the option to create a new deployment / upload new static assets. Upload the extracted folder (or ZIP if the form supports it).
+5. Deploy the new version to Production and open the existing workers.dev URL.
+6. In Firebase Console > Authentication > Settings > Authorized domains, add the exact workers.dev hostname if it is not listed.
+7. Test file upload, editing, downloading and Google sign-in in Chrome.
+
+NOTE: This is the FREE BROWSER EDITOR beta. Image resizing is NOT AI super-resolution. Background removal is near-white-only and not true AI segmentation. Advanced AI credit tracking and payments are NOT implemented. Never charge for non-working features.

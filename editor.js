@@ -1,0 +1,23 @@
+'use strict';
+const $=id=>document.getElementById(id),file=$('file'),dropzone=$('dropzone'),before=$('before'),after=$('after'),apply=$('apply'),download=$('download'),status=$('status'),size=$('size'),fileInfo=$('fileInfo');
+let original=null,originalUrl=null,mode='enhance',result=null;
+$('year').textContent=new Date().getFullYear();
+const setStatus=t=>{status.textContent=t};
+const setMode=m=>{mode=m;document.querySelectorAll('.tool').forEach(b=>{const active=b.dataset.mode===m;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});setStatus(original?'Tool selected. Tap Apply edit.':'Choose a photo to get started.');if(m==='upscale'&&size.value==='original')size.value='2k';if(m==='resize'&&size.value==='original')size.value='instagram';};
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+dropzone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}});
+['dragenter','dragover'].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.add('drag')}));
+['dragleave','drop'].forEach(evt=>dropzone.addEventListener(evt,e=>{e.preventDefault();dropzone.classList.remove('drag')}));
+dropzone.addEventListener('drop',e=>{if(e.dataTransfer?.files?.length)loadImage(e.dataTransfer.files[0])});
+file.addEventListener('change',()=>{if(file.files?.[0])loadImage(file.files[0])});
+function loadImage(f){if(!['image/jpeg','image/png','image/webp'].includes(f.type)){setStatus('Please choose JPG, PNG, or WebP.');return}if(f.size>15*1024*1024){setStatus('That photo is over 15 MB. Try a smaller file.');return}if(originalUrl)URL.revokeObjectURL(originalUrl);originalUrl=URL.createObjectURL(f);const img=new Image();setStatus('Opening image…');img.onload=()=>{original=img;before.src=originalUrl;before.style.display='block';$('emptyBefore').style.display='none';after.style.display='none';$('emptyAfter').style.display='block';result=null;apply.disabled=false;download.disabled=true;fileInfo.textContent=`✓ ${f.name} · ${img.naturalWidth} × ${img.naturalHeight}`;setStatus('Photo ready. Choose a tool and tap Apply edit.');};img.onerror=()=>{setStatus('Could not read this image. Try another.');URL.revokeObjectURL(originalUrl);originalUrl=null};img.src=originalUrl;}
+function dimensions(){let w=original.naturalWidth,h=original.naturalHeight;const c=size.value;if(c==='instagram')return [1080,1080];if(c==='youtube')return [1280,720];if(c==='2k'||c==='4k'){const long=c==='2k'?2048:3840,scale=long/Math.max(w,h);return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))]}return[w,h]}
+function render(){const [w,h]=dimensions();if(w*h>16_000_000)throw Error('This output is too large for your device. Select 2K or a smaller size.');const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:mode==='background'});if(!ctx)throw Error('Your browser could not start the editor.');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const iw=original.naturalWidth,ih=original.naturalHeight;
+if(mode==='enhance')ctx.filter='contrast(1.09) brightness(1.05) saturate(1.13)';if(mode==='light')ctx.filter='brightness(1.14) contrast(1.05) saturate(1.08)';
+if(size.value==='instagram'||size.value==='youtube'){const scale=Math.max(w/iw,h/ih),sw=w/scale,sh=h/scale;ctx.drawImage(original,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,w,h)}else ctx.drawImage(original,0,0,w,h);
+ctx.filter='none';
+if(mode==='background'){const pixels=ctx.getImageData(0,0,w,h),data=pixels.data;for(let i=0;i<data.length;i+=4){const r=data[i],g=data[i+1],b=data[i+2],min=Math.min(r,g,b),max=Math.max(r,g,b);if(min>218&&max-min<25)data[i+3]=Math.max(0,Math.min(255,(246-min)*10));}ctx.putImageData(pixels,0,0)}
+return canvas;}
+apply.addEventListener('click',()=>{if(!original)return;apply.disabled=true;download.disabled=true;setStatus('Processing photo…');requestAnimationFrame(()=>setTimeout(()=>{try{result=render();after.src=result.toDataURL('image/png');after.style.display='block';$('emptyAfter').style.display='none';download.disabled=false;setStatus(`Done! ${result.width} × ${result.height}px. Tap Download edited PNG.`)}catch(err){setStatus(err?.message||'Could not edit the photo. Try a smaller image.')}finally{apply.disabled=false}},20))});
+download.addEventListener('click',()=>{if(!result)return;result.toBlob(blob=>{if(!blob){setStatus('Download failed. Please try again.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pixelforge-edited.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)},'image/png')});
+setMode('enhance');
